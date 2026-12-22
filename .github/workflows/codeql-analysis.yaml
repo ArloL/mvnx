@@ -78,7 +78,19 @@ jobs:
         languages: ${{ matrix.language }}
     - name: Setup Maven wrapper
       uses: ArloL/setup-maven-wrapper@717b032120baebd824d9e96edbd1928d1e6c2953 # v2612.0.108
+    # Autobuild also runs clean, whose plugin no other build caches. The prefix
+    # list would come from Maven Central too once the cached one is a day old.
+    - name: Build with Maven
+      if: matrix.language == 'java-kotlin'
+      run: |
+        set -o xtrace
+        ./mvnw \
+          --batch-mode \
+          -Daether.remoteRepositoryFilter.prefixes=false \
+          -DskipTests \
+          package
     - name: Autobuild
+      if: matrix.language != 'java-kotlin'
       uses: github/codeql-action/autobuild@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
